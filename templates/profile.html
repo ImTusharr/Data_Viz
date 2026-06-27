@@ -1,0 +1,400 @@
+{% include 'user_navbar.html' %}
+
+<style>
+/* ── reuse app-wide variables ── */
+:root {
+    --bg-base:       #0a0c10;
+    --bg-surface:    #111318;
+    --bg-card:       #161a22;
+    --bg-hover:      #1d2230;
+    --border:        #252b38;
+    --border-bright: #2e3748;
+    --accent:        #4f8ef7;
+    --accent-glow:   rgba(79,142,247,0.16);
+    --accent-2:      #39d9a5;
+    --accent-3:      #f7774f;
+    --text-pri:      #e8ecf4;
+    --text-sec:      #8892a4;
+    --text-muted:    #4a5568;
+}
+
+.profile-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 20px 72px;
+}
+
+/* ── Avatar circle ── */
+.avatar-ring {
+    width: 82px; height: 82px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 4px rgba(79,142,247,0.2);
+    font-family: 'Space Mono', monospace;
+    user-select: none;
+}
+
+/* ── Cards ── */
+.p-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+}
+.p-card:hover { border-color: var(--border-bright); }
+
+.p-card-header {
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13px; font-weight: 600; color: var(--text-sec);
+    text-transform: uppercase; letter-spacing: 0.7px;
+}
+.p-card-header i { color: var(--accent); font-size: 14px; }
+
+.p-card-body { padding: 24px 22px; }
+
+/* ── Form fields ── */
+.field-group { margin-bottom: 20px; }
+.field-group:last-child { margin-bottom: 0; }
+
+.field-label {
+    display: block;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+}
+
+.field-input {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-bright);
+    color: var(--text-pri);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+.field-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+    background: var(--bg-surface);
+}
+.field-input:disabled {
+    color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* ── Stat tiles ── */
+.stat-tile {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    text-align: center;
+    flex: 1;
+}
+.stat-tile .val {
+    font-size: 28px; font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-pri);
+    line-height: 1;
+}
+.stat-tile .lbl {
+    font-size: 11px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.7px;
+    margin-top: 6px;
+}
+
+/* ── Buttons ── */
+.btn-save {
+    background: var(--accent);
+    color: #fff; border: none;
+    border-radius: 10px; padding: 10px 26px;
+    font-size: 13.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex;
+    align-items: center; gap: 8px;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    box-shadow: 0 4px 14px rgba(79,142,247,0.25);
+}
+.btn-save:hover {
+    background: #6aa3f9;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(79,142,247,0.4);
+}
+
+.btn-danger-outline {
+    background: transparent;
+    color: #fb7185; border: 1px solid rgba(251,113,133,0.35);
+    border-radius: 10px; padding: 10px 26px;
+    font-size: 13.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex;
+    align-items: center; gap: 8px;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    text-decoration: none;
+}
+.btn-danger-outline:hover {
+    background: rgba(251,113,133,0.1);
+    border-color: #fb7185;
+    color: #fb7185;
+}
+
+/* ── Divider ── */
+.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+/* ── Password strength bar ── */
+#pw-strength-bar {
+    height: 4px; border-radius: 2px;
+    background: var(--border);
+    margin-top: 6px; overflow: hidden;
+}
+#pw-strength-fill {
+    height: 100%; width: 0;
+    border-radius: 2px;
+    transition: width 0.3s, background 0.3s;
+}
+#pw-strength-label {
+    font-size: 11px; color: var(--text-muted);
+    margin-top: 4px; display: block;
+}
+
+/* ── Flash alerts ── */
+.flash-box {
+    border-radius: 10px; padding: 11px 16px;
+    font-size: 13px; display: flex;
+    align-items: center; gap: 9px; margin-bottom: 16px;
+}
+.flash-success { background: rgba(57,217,165,0.1); border: 1px solid rgba(57,217,165,0.3); color: var(--accent-2); }
+.flash-danger  { background: rgba(251,113,133,0.1); border: 1px solid rgba(251,113,133,0.3); color: #fb7185; }
+</style>
+
+<div class="profile-wrap">
+
+    <!-- ── Flash Messages ── -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div class="flash-box flash-{{ cat }}">
+        <i class="fa-solid fa-{{ 'circle-check' if cat == 'success' else 'circle-exclamation' }}"></i>
+        {{ msg }}
+    </div>
+    {% endfor %}
+    {% endwith %}
+
+    <!-- ── Profile Hero ── -->
+    <div class="p-card mb-4">
+        <div class="p-card-body">
+            <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
+                <!-- Avatar -->
+                <div class="avatar-ring" id="avatarCircle">
+                    {{ user.name[0].upper() }}
+                </div>
+                <!-- Info -->
+                <div style="flex:1;min-width:180px;">
+                    <h2 style="font-size:20px;font-weight:700;margin:0 0 4px;color:var(--text-pri);">{{ user.name }}</h2>
+                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px;">
+                        <i class="fa-solid fa-envelope" style="margin-right:6px;color:var(--accent);"></i>{{ user.email }}
+                    </p>
+                    <span style="background:rgba(57,217,165,0.1);border:1px solid rgba(57,217,165,0.25);color:var(--accent-2);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;">
+                        <i class="fa-solid fa-circle-dot" style="margin-right:4px;font-size:8px;"></i> Active
+                    </span>
+                </div>
+                <!-- Stats -->
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                    <div class="stat-tile">
+                        <div class="val" style="color:var(--accent);">{{ total_files }}</div>
+                        <div class="lbl">Files Uploaded</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="val" style="color:var(--accent-2);">{{ "{:,}".format(total_rows) }}</div>
+                        <div class="lbl">Rows Analysed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+
+        <!-- ── LEFT: Edit Profile ── -->
+        <div class="p-card">
+            <div class="p-card-header">
+                <i class="fa-solid fa-user-pen"></i> Edit Profile
+            </div>
+            <div class="p-card-body">
+                <form method="POST" action="/update_profile">
+
+                    <div class="field-group">
+                        <label class="field-label">Full Name</label>
+                        <input type="text" name="name" class="field-input"
+                               value="{{ user.name }}" placeholder="Your full name" required>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label">Email Address</label>
+                        <div style="position:relative;">
+                            <input type="email" class="field-input"
+                                   value="{{ user.email }}" disabled
+                                   style="padding-right:38px;">
+                            <i class="fa-solid fa-lock" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:12px;"></i>
+                        </div>
+                        <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:5px;">
+                            <i class="fa-solid fa-circle-info" style="margin-right:4px;"></i>Email cannot be changed
+                        </span>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label">Mobile Number</label>
+                        <input type="tel" name="mobile" class="field-input"
+                               value="{{ user.mobile or '' }}" placeholder="+91 XXXXX XXXXX">
+                    </div>
+
+                    <hr class="divider">
+
+                    <button type="submit" class="btn-save w-100" style="width:100%;justify-content:center;">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ── RIGHT: Change Password ── -->
+        <div>
+            <div class="p-card mb-4">
+                <div class="p-card-header">
+                    <i class="fa-solid fa-shield-halved"></i> Change Password
+                </div>
+                <div class="p-card-body">
+                    <form method="POST" action="/change_password">
+
+                        <div class="field-group">
+                            <label class="field-label">Current Password</label>
+                            <div style="position:relative;">
+                                <input type="password" name="current_password" id="cur_pw"
+                                       class="field-input" placeholder="Enter current password"
+                                       required style="padding-right:40px;">
+                                <i class="fa-solid fa-eye toggle-eye" data-target="cur_pw"
+                                   style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;cursor:pointer;"></i>
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label">New Password</label>
+                            <div style="position:relative;">
+                                <input type="password" name="new_password" id="new_pw"
+                                       class="field-input" placeholder="Min. 6 characters"
+                                       required style="padding-right:40px;"
+                                       oninput="checkStrength(this.value)">
+                                <i class="fa-solid fa-eye toggle-eye" data-target="new_pw"
+                                   style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;cursor:pointer;"></i>
+                            </div>
+                            <div id="pw-strength-bar"><div id="pw-strength-fill"></div></div>
+                            <span id="pw-strength-label">Enter a new password</span>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label">Confirm New Password</label>
+                            <div style="position:relative;">
+                                <input type="password" name="confirm_password" id="conf_pw"
+                                       class="field-input" placeholder="Repeat new password"
+                                       required style="padding-right:40px;"
+                                       oninput="checkMatch()">
+                                <i class="fa-solid fa-eye toggle-eye" data-target="conf_pw"
+                                   style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;cursor:pointer;"></i>
+                            </div>
+                            <span id="match-label" style="font-size:11px;display:block;margin-top:4px;"></span>
+                        </div>
+
+                        <hr class="divider">
+
+                        <button type="submit" class="btn-save w-100" style="width:100%;justify-content:center;background:var(--accent-3);box-shadow:0 4px 14px rgba(247,119,79,0.25);"
+                                onmouseover="this.style.background='#f98b67';"
+                                onmouseout="this.style.background='var(--accent-3)';">
+                            <i class="fa-solid fa-key"></i> Update Password
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+
+    </div><!-- /grid -->
+</div>
+
+<script>
+/* ── Toggle password visibility ── */
+document.querySelectorAll('.toggle-eye').forEach(icon => {
+    icon.addEventListener('click', () => {
+        const inp = document.getElementById(icon.dataset.target);
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        icon.classList.toggle('fa-eye', !show);
+        icon.classList.toggle('fa-eye-slash', show);
+    });
+});
+
+/* ── Password strength ── */
+function checkStrength(val) {
+    const fill  = document.getElementById('pw-strength-fill');
+    const label = document.getElementById('pw-strength-label');
+    let score = 0;
+    if (val.length >= 6)  score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    const levels = [
+        { w: '0%',   bg: 'transparent', txt: 'Enter a new password' },
+        { w: '25%',  bg: '#fb7185',     txt: 'Weak' },
+        { w: '50%',  bg: '#f7774f',     txt: 'Fair' },
+        { w: '75%',  bg: '#f7c94f',     txt: 'Good' },
+        { w: '90%',  bg: '#39d9a5',     txt: 'Strong' },
+        { w: '100%', bg: '#4f8ef7',     txt: 'Very strong' },
+    ];
+    const lvl = levels[Math.min(score, 5)];
+    fill.style.width      = lvl.w;
+    fill.style.background = lvl.bg;
+    label.textContent     = lvl.txt;
+    label.style.color     = lvl.bg;
+}
+
+/* ── Password match ── */
+function checkMatch() {
+    const np  = document.getElementById('new_pw').value;
+    const cp  = document.getElementById('conf_pw').value;
+    const lbl = document.getElementById('match-label');
+    if (!cp) { lbl.textContent = ''; return; }
+    if (np === cp) {
+        lbl.textContent = '✓ Passwords match';
+        lbl.style.color = '#39d9a5';
+    } else {
+        lbl.textContent = '✗ Passwords do not match';
+        lbl.style.color = '#fb7185';
+    }
+}
+
+/* ── Avatar initial updates on name change ── */
+const nameInput = document.querySelector('input[name="name"]');
+if (nameInput) {
+    nameInput.addEventListener('input', () => {
+        const av = document.getElementById('avatarCircle');
+        if (av && nameInput.value.trim()) {
+            av.textContent = nameInput.value.trim()[0].toUpperCase();
+        }
+    });
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>

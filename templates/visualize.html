@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Data Visualization | DataViz</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+    <a class="top-bar-brand" href="/dashboard">
+        <i class="fa-solid fa-chart-line"></i> DataViz
+    </a>
+    <div class="d-flex gap-2">
+        <a href="/history" class="btn-back">
+            <i class="fa-solid fa-clock-rotate-left"></i> History
+        </a>
+        <a href="/dashboard" class="btn-back">
+            <i class="fa-solid fa-arrow-left"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="page-wrap-sm">
+
+    <!-- UPLOAD CSV -->
+    <div class="card mb-4" style="display:block;">
+        <div class="card-header">
+            <i class="fa-solid fa-upload"></i>
+            Upload CSV File
+        </div>
+        <div class="card-body">
+            <form action="/upload_preview" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label>Select Your CSV Dataset</label>
+                    <input type="file" name="file" class="form-control" accept=".csv" required>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="fa-solid fa-file-csv"></i> Upload &amp; Preview
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if preview %}
+
+    <input type="hidden" id="filename" value="{{ filename }}">
+
+    <!-- DATA PREVIEW -->
+    <div class="card mb-4" style="display:block;">
+        <div class="card-header">
+            <i class="fa-solid fa-table"></i>
+            Dataset Preview (First 5 Rows)
+        </div>
+        <div class="card-body" style="padding:0;">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead>
+                        <tr>
+                            {% for col in columns %}
+                            <th>{{ col }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preview %}
+                        <tr>
+                            {% for col in columns %}
+                            <td>{{ row[col] }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILTER & CHART OPTIONS -->
+    <div class="card mb-4" style="display:block;">
+        <div class="card-header">
+            <i class="fa-solid fa-filter"></i>
+            Filters &amp; Chart Options
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label>X Axis</label>
+                    <select id="xAxis" class="form-select">
+                        {% for col in columns %}
+                        <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label>Y Axis</label>
+                    <select id="yAxis" class="form-select">
+                        {% for col in numeric_columns %}
+                        <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label>Filter Column</label>
+                    <select id="filterCol" class="form-select" onchange="updateFilterValues()">
+                        <option value="">None</option>
+                        {% for col in columns %}
+                        <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label>Filter Value</label>
+                    <select id="filterVal" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label>Chart Type</label>
+                    <select id="chartType" class="form-select">
+                        <option value="bar">Bar Chart</option>
+                        <option value="line">Line Chart</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:20px;">
+                <button class="btn-generate" onclick="generateChart()">
+                    <i class="fa-solid fa-chart-column"></i> Generate Chart
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHART DISPLAY -->
+    <div class="card" style="display:block;">
+        <div class="card-header">
+            <i class="fa-solid fa-chart-pie"></i>
+            Visualization Output
+        </div>
+        <div class="card-body" style="background:var(--bg-surface);">
+            <div class="chart-placeholder" id="placeholder">
+                <i class="fa-solid fa-chart-area"></i>
+                <p>Click <strong style="color:var(--accent);">Generate Chart</strong> to see the output</p>
+            </div>
+            <div id="canvasWrap">
+                <canvas id="chartCanvas" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+let chartInstance = null;
+
+function updateFilterValues() {
+    const col = document.getElementById("filterCol").value;
+    const valSelect = document.getElementById("filterVal");
+    valSelect.innerHTML = '<option value="">All</option>';
+    if (!col) return;
+    fetch("/get_filter_values", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: document.getElementById("filename").value, column: col })
+    })
+    .then(res => res.json())
+    .then(values => {
+        values.forEach(v => {
+            const opt = document.createElement("option");
+            opt.value = v; opt.textContent = v;
+            valSelect.appendChild(opt);
+        });
+    });
+}
+
+function generateChart() {
+    document.getElementById("placeholder").style.display = "none";
+    fetch("/generate_chart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            filename: document.getElementById("filename").value,
+            x: document.getElementById("xAxis").value,
+            y: document.getElementById("yAxis").value,
+            chart: document.getElementById("chartType").value,
+            filter_column: document.getElementById("filterCol").value,
+            filter_value: document.getElementById("filterVal").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        const wrap = document.getElementById("canvasWrap");
+        wrap.style.display = "block";
+        const ctx = document.getElementById("chartCanvas");
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: document.getElementById("chartType").value,
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: document.getElementById("yAxis").value,
+                    data: data.values,
+                    backgroundColor: [
+                        "rgba(79,142,247,0.8)","rgba(57,217,165,0.8)",
+                        "rgba(247,119,79,0.8)","rgba(247,201,79,0.8)"
+                    ],
+                    borderColor: ["#4f8ef7","#39d9a5","#f7774f","#f7c94f"],
+                    borderWidth: 1.5,
+                    borderRadius: 6,
+                    fill: false,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { labels: { color: "#8892a4", font: { family: "DM Sans" } } } },
+                scales: {
+                    x: { ticks: { color: "#8892a4" }, grid: { color: "rgba(37,43,56,0.6)" } },
+                    y: { beginAtZero: true, ticks: { color: "#8892a4" }, grid: { color: "rgba(37,43,56,0.6)" } }
+                }
+            }
+        });
+    });
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

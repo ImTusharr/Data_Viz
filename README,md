@@ -1,0 +1,195 @@
+# 📊 Data Virtu
+
+Data Virtu is an AI-powered data visualization and analytics platform built with Flask. It enables users to upload datasets, clean and preprocess data, generate interactive visualizations, and gain AI-assisted insights through an intuitive web interface.
+
+---
+
+## 🚀 Features
+
+- 📂 Upload CSV and Excel datasets
+- 🧹 Data cleaning and preprocessing
+- 📈 Interactive data visualization
+- 📊 Automatic chart generation
+- 🤖 AI-powered data insights
+- 📋 Dataset summary and statistics
+- 🔍 Missing value detection
+- 📉 Correlation analysis
+- 👤 User authentication system
+- 💾 SQLite database integration
+- 🎨 Responsive and user-friendly interface
+
+---
+
+## 🛠️ Tech Stack
+
+### Backend
+- Python
+- Flask
+
+### Frontend
+- HTML5
+- CSS3
+- JavaScript
+- Bootstrap
+
+### Data Analysis
+- Pandas
+- NumPy
+- Matplotlib
+- Plotly
+- Scikit-learn
+
+### Database
+- SQLite
+
+---
+
+## 📁 Project Structure
+
+```
+Data_virtu_project/
+│
+├── app.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+│
+├── Database/
+│
+├── static/
+│   ├── css/
+│   ├── js/
+│   ├── images/
+│   ├── uploads/
+│   └── plots/
+│
+└── templates/
+```
+
+---
+
+## ⚙️ Installation
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/your-username/Data-Virtu.git
+```
+
+### 2. Navigate to the project
+
+```bash
+cd Data-Virtu
+```
+
+### 3. Create a virtual environment
+
+**Windows**
+
+```bash
+python -m venv venv
+```
+
+Activate:
+
+```bash
+venv\Scripts\activate
+```
+
+### 4. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Run the application
+
+```bash
+python app.py
+```
+
+Open your browser and visit:
+
+```
+http://127.0.0.1:5000
+```
+
+---
+
+## 📊 Supported Dataset Formats
+
+- CSV (.csv)
+- Excel (.xlsx)
+
+---
+
+## 📷 Screenshots
+
+> Add screenshots of:
+>
+> - Login Page
+> - Dashboard
+> - Upload Dataset
+> - Data Cleaning
+> - AI Insights
+> - Charts
+> - Data Visualization
+
+---
+
+## 📌 Future Enhancements
+
+- PDF report generation
+- More AI-powered analytics
+- Dashboard customization
+- Cloud database integration
+- Role-based authentication
+- Real-time collaboration
+- Additional chart types
+- Export charts and reports
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome!
+
+1. Fork the repository
+2. Create your feature branch
+
+```bash
+git checkout -b feature-name
+```
+
+3. Commit your changes
+
+```bash
+git commit -m "Added new feature"
+```
+
+4. Push the branch
+
+```bash
+git push origin feature-name
+```
+
+5. Open a Pull Request
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License.
+
+---
+
+## 👨‍💻 Developer
+
+**Tushar Dhamecha**
+
+- GitHub: https://github.com/
+- LinkedIn: https://linkedin.com/in/tushardhamecha
+
+---
+
+⭐ If you found this project useful, consider giving it a star!

@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Visualization | DataViz</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <style>
+        :root {
+            --bg-base: #060816;
+            --bg-base-2: #0b1020;
+            --bg-surface: #111827;
+            --bg-card: #141c2f;
+            --bg-hover: #1a2440;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-bright: rgba(96, 165, 250, 0.25);
+            --accent: #4f8ef7;
+            --accent-2: #10b981;
+            --accent-3: #f97316;
+            --accent-4: #8b5cf6;
+            --accent-glow: rgba(79, 142, 247, 0.18);
+            --text-pri: #e8ecf4;
+            --text-sec: #9aa4b2;
+            --text-muted: #64748b;
+            --warn-bg: rgba(249, 115, 22, 0.10);
+            --warn-border: rgba(249, 115, 22, 0.24);
+            --warn-text: #fdba74;
+            --info-bg: rgba(79, 142, 247, 0.08);
+            --info-border: rgba(79, 142, 247, 0.22);
+            --desc-bg: rgba(16, 185, 129, 0.08);
+            --desc-border: rgba(16, 185, 129, 0.22);
+            --shadow-1: 0 10px 30px rgba(2, 6, 23, 0.30);
+            --shadow-2: 0 20px 50px rgba(2, 6, 23, 0.40);
+        }
+
+        body.light-mode {
+            --bg-base: #eff6ff;
+            --bg-base-2: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #f8fafc;
+            --border: rgba(148, 163, 184, 0.28);
+            --border-bright: rgba(37, 99, 235, 0.25);
+            --accent: #2563eb;
+            --accent-2: #059669;
+            --accent-3: #ea580c;
+            --accent-4: #7c3aed;
+            --accent-glow: rgba(37, 99, 235, 0.12);
+            --text-pri: #0f172a;
+            --text-sec: #475569;
+            --text-muted: #64748b;
+            --warn-bg: rgba(249, 115, 22, 0.08);
+            --warn-border: rgba(249, 115, 22, 0.18);
+            --warn-text: #9a3412;
+            --info-bg: rgba(37, 99, 235, 0.08);
+            --info-border: rgba(37, 99, 235, 0.15);
+            --desc-bg: rgba(5, 150, 105, 0.07);
+            --desc-border: rgba(5, 150, 105, 0.18);
+            --shadow-1: 0 10px 25px rgba(15, 23, 42, 0.08);
+            --shadow-2: 0 18px 45px rgba(15, 23, 42, 0.10);
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            color: var(--text-pri);
+            font-family: 'DM Sans', sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(79, 142, 247, 0.16), transparent 28%),
+                radial-gradient(circle at top right, rgba(16, 185, 129, 0.10), transparent 20%),
+                linear-gradient(135deg, var(--bg-base), var(--bg-base-2));
+            transition: background .35s ease, color .35s ease;
+        }
+
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 20px; }
+
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 999;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 22px;
+            background: rgba(10, 15, 30, 0.68);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        body.light-mode .top-bar { background: rgba(255,255,255,0.80); }
+
+        .top-bar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent);
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: .4px;
+        }
+
+        .top-bar-brand i { color: var(--accent-2); font-size: 16px; }
+        .top-bar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .btn-theme,
+        .btn-back,
+        .chart-action-btn,
+        .mini-action-btn {
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: .25s ease;
+            cursor: pointer;
+        }
+
+        .btn-theme {
+            border: none;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-4));
+            box-shadow: 0 10px 24px rgba(79, 142, 247, 0.28);
+        }
+        .btn-theme:hover { transform: translateY(-2px); }
+
+        .btn-back,
+        .chart-action-btn,
+        .mini-action-btn {
+            background: transparent;
+            color: var(--text-sec);
+            border: 1px solid var(--border-bright);
+        }
+        .btn-back:hover,
+        .chart-action-btn:hover,
+        .mini-action-btn:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+
+        .page-wrap {
+            max-width: 1260px;
+            margin: 0 auto;
+            padding: 28px 20px 60px;
+        }
+
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .hero-left { display: flex; align-items: center; gap: 14px; }
+
+        .hero-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(79, 142, 247, 0.18), rgba(139, 92, 246, 0.18));
+            border: 1px solid var(--border-bright);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 20px;
+            box-shadow: var(--shadow-1);
+        }
+
+        .hero h4 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+        .hero p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
+
+        .tip-chip {
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text-sec);
+            padding: 10px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)), var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            margin-bottom: 22px;
+            overflow: hidden;
+            box-shadow: var(--shadow-1);
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-2);
+            border-color: rgba(79, 142, 247, 0.25);
+        }
+
+        .card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, rgba(79, 142, 247, 0.08), transparent);
+        }
+
+        .card-header i { color: var(--accent); }
+        .card-body { padding: 18px; }
+
+        .table { margin: 0; color: var(--text-pri); border-color: var(--border); }
+        .table th {
+            background: var(--bg-surface);
+            color: var(--accent);
+            border-top: none !important;
+            border-bottom: 1px solid var(--border) !important;
+            padding: 11px 14px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+            white-space: nowrap;
+        }
+        .table td {
+            color: var(--text-pri);
+            border-color: var(--border) !important;
+            padding: 10px 14px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .table-striped > tbody > tr:nth-of-type(odd) > td { background: rgba(255,255,255,0.015); }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-sec);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .75px;
+            text-transform: uppercase;
+        }
+
+        .form-select, .form-control {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-pri);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 13.5px;
+            transition: border-color .2s ease, box-shadow .2s ease;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+        }
+
+        .form-select:focus, .form-control:focus {
+            background: var(--bg-surface);
+            color: var(--text-pri);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+            outline: none;
+        }
+
+        .form-select option { background: var(--bg-card); color: var(--text-pri); }
+
+        .btn-generate {
+            border: none;
+            border-radius: 12px;
+            padding: 11px 28px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-4));
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 12px 28px rgba(79, 142, 247, 0.28);
+            transition: .25s ease;
+        }
+        .btn-generate:hover { transform: translateY(-2px) scale(1.01); }
+
+        .helper-grid,
+        .summary-grid,
+        .rec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 12px;
+        }
+
+        .helper-item,
+        .summary-item,
+        .rec-item,
+        .assistant-response-card {
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.02);
+            transition: .2s ease;
+        }
+        .helper-item:hover,
+        .summary-item:hover,
+        .rec-item:hover,
+        .assistant-response-card:hover {
+            border-color: var(--border-bright);
+            background: rgba(79, 142, 247, 0.06);
+            transform: translateY(-2px);
+        }
+
+        .helper-item strong,
+        .summary-item strong,
+        .rec-item strong,
+        .assistant-response-card strong {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 4px;
+            color: var(--text-pri);
+        }
+
+        .helper-item span,
+        .summary-item span,
+        .rec-item span {
+            font-size: 12px;
+            color: var(--text-sec);
+            line-height: 1.5;
+        }
+
+        .chips-wrap { display: flex; flex-wrap: wrap; gap: 10px; }
+
+        #plotWrap {
+            display: none;
+            width: 100%;
+            min-height: 580px;
+            animation: fadeUp .65s ease;
+        }
+        #plotChart { width: 100%; min-height: 580px; border-radius: 16px; overflow: hidden; }
+
+        .chart-placeholder {
+            min-height: 430px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 40px 10px;
+        }
+        .chart-placeholder i { font-size: 58px; color: rgba(148, 163, 184, 0.40); }
+        .chart-placeholder p { margin: 0; font-size: 14px; }
+
+        #chartActions {
+            display: none;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        #warningBox,
+        #insightBox,
+        #descriptionBox {
+            display: none;
+            margin-top: 16px;
+            border-radius: 14px;
+            padding: 14px 16px;
+        }
+        #warningBox { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); }
+        #insightBox { background: var(--info-bg); border: 1px solid var(--info-border); }
+        #descriptionBox { background: var(--desc-bg); border: 1px solid var(--desc-border); }
+        #insightBox ul { margin: 10px 0 0 18px; padding: 0; }
+        #insightBox li { color: var(--text-sec); margin-bottom: 7px; line-height: 1.6; font-size: 13px; }
+        #descriptionText { color: var(--text-sec); font-size: 13px; line-height: 1.7; }
+
+        .loading-text { text-align: center; color: var(--text-sec); font-size: 14px; padding: 48px 10px; }
+
+        .section-note { color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+
+        .assistant-response-card b { color: var(--text-pri); }
+
+        .narrative-box {
+            margin-top: 14px;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.02);
+            color: var(--text-sec);
+            line-height: 1.75;
+            font-size: 13px;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .top-bar { height: auto; padding: 14px 16px; align-items: flex-start; }
+            .top-bar-actions { justify-content: flex-start; }
+            .page-wrap { padding: 20px 14px 50px; }
+            .hero h4 { font-size: 18px; }
+            #plotChart, #plotWrap { min-height: 460px; }
+        }
+    
+        #plotWrap {
+            animation: chartFadeUp 0.55s ease;
+        }
+
+        @keyframes chartFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px) scale(0.985);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        #plotChart .js-plotly-plot,
+        #plotChart .plot-container,
+        #plotChart .svg-container {
+            border-radius: 18px !important;
+            overflow: hidden !important;
+        }
+
+
+        #plotChart,
+        #plotChart .js-plotly-plot,
+        #plotChart .plot-container,
+        #plotChart .svg-container {
+            width: 100% !important;
+            min-height: 580px !important;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div class="top-bar-brand">
+        <i class="fa-solid fa-chart-line"></i>
+        DataViz Studio
+    </div>
+
+    <div class="top-bar-actions">
+        <button id="themeToggle" type="button" class="btn-theme" onclick="toggleTheme()">
+            <i class="fa-solid fa-moon"></i>
+            <span id="themeText">Dark</span>
+        </button>
+
+        <a href="/download/{{ filename }}" class="btn-back">
+            <i class="fa-solid fa-download"></i>
+            Download File
+        </a>
+
+        <a href="/dashboard" class="btn-back">
+            <i class="fa-solid fa-arrow-left"></i>
+            Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="page-wrap">
+
+    <input type="hidden" id="filename" value="{{ filename }}">
+
+    <div class="hero">
+        <div class="hero-left">
+            <div class="hero-icon">
+                <i class="fa-solid fa-chart-bar"></i>
+            </div>
+            <div>
+                <h4>Dynamic CSV Visualization</h4>
+                <p>Build attractive charts, explore patterns, and understand your data more clearly.</p>
+            </div>
+        </div>
+
+        <div class="tip-chip">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            Better hover labels, smoother charts, controlled zoom, print support, AI help
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fa-solid fa-database"></i>
+            Dataset Summary
+        </div>
+        <div class="card-body">
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <strong>{{ dataset_summary.rows if dataset_summary else preview|length }}</strong>
+                    <span>Total Rows</span>
+                </div>
+                <div class="summary-item">
+                    <strong>{{ dataset_summary.cols if dataset_summary else columns|length }}</strong>
+                    <span>Total Columns</span>
+                </div>
+                <div class="summary-item">
+                    <strong>{{ dataset_summary.numeric_count if dataset_summary else numeric_columns|length }}</strong>
+                    <span>Numeric Columns</span>
+                </div>
+                <div class="summary-item">
+                    <strong>{{ dataset_summary.categorical_count if dataset_summary else categorical_columns|length }}</strong>
+                    <span>Categorical Columns</span>
+                </div>
+                <div class="summary-item">
+                    <strong>{{ dataset_summary.missing_count if dataset_summary else 0 }}</strong>
+                    <span>Missing Values</span>
+                </div>
+                <div class="summary-item">
+                    <strong>{{ dataset_summary.duplicate_rows if dataset_summary else 0 }}</strong>
+                    <span>Duplicates</span>
+                </div>
+            </div>
+
+            <div class="narrative-box" id="datasetNarrative">
+                {{ dataset_summary.description if dataset_summary else 'This dataset is ready for manual exploration. Choose a chart type, select your columns, and generate interactive insights.' }}
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fa-solid fa-table"></i>
+            Dataset Preview — First 5 Rows
+        </div>
+        <div class="card-body" style="padding:0;">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead>
+                        <tr>
+                            {% if preview and preview|length > 0 %}
+                                {% for col in preview[0].keys() %}
+                                    <th>{{ col }}</th>
+                                {% endfor %}
+                            {% else %}
+                                {% for col in columns %}
+                                    <th>{{ col }}</th>
+                                {% endfor %}
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if preview and preview|length > 0 %}
+                            {% for row in preview %}
+                                <tr>
+                                    {% for v in row.values() %}
+                                        <td>{{ v }}</td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="{{ columns|length }}">No preview available.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            Smart Help
+        </div>
+        <div class="card-body">
+            <div class="helper-grid">
+                <div class="helper-item">
+                    <strong>Bar Chart</strong>
+                    <span>Best for comparing categories and aggregated values.</span>
+                </div>
+                <div class="helper-item">
+                    <strong>Line Chart</strong>
+                    <span>Best for showing trend or change over order or time.</span>
+                </div>
+                <div class="helper-item">
+                    <strong>Pie Chart</strong>
+                    <span>Best for part-to-whole contribution.</span>
+                </div>
+                <div class="helper-item">
+                    <strong>Histogram</strong>
+                    <span>Best for seeing numeric distribution and frequency.</span>
+                </div>
+                <div class="helper-item">
+                    <strong>Box Plot</strong>
+                    <span>Best for spread, quartiles, and outlier understanding.</span>
+                </div>
+                <div class="helper-item">
+                    <strong>Violin Plot</strong>
+                    <span>Best for detailed distribution shape by category.</span>
+                </div>
+                <div class="helper-item">
+                    <strong>Scatter Plot</strong>
+                    <span>Best for relationship between two numeric variables.</span>
+                </div>
+                <div class="helper-item">
+                    <strong>Filters</strong>
+                    <span>Apply one category filter to narrow your analysis cleanly.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fa-solid fa-lightbulb"></i>
+            Recommended Charts
+        </div>
+        <div class="card-body">
+            <div class="rec-grid">
+                {% if recommendations and recommendations|length > 0 %}
+                    {% for item in recommendations %}
+                    <div class="rec-item">
+                        <strong>
+                            {{ item.chart|upper }}
+                            {% if item.x %} — {{ item.x }}{% endif %}
+                            {% if item.y %} vs {{ item.y }}{% endif %}
+                        </strong>
+                        <span style="display:block; margin-bottom:12px;">{{ item.reason }}</span>
+                        <button type="button" class="mini-action-btn" onclick="applySuggestedConfig('{{ item.chart }}', '{{ item.x }}', '{{ item.y }}', '{{ item.agg }}')">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            Apply Suggestion
+                        </button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="rec-item">
+                        <strong>Recommendations will appear here</strong>
+                        <span>Upload a structured dataset with numeric and category columns for smart suggestions.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fa-solid fa-robot"></i>
+            AI Chart Assistant
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-lg-9">
+                    <label for="assistantQuery">Ask what you want to visualize</label>
+                    <input type="text" id="assistantQuery" class="form-control" placeholder="Example: Show class wise average marks">
+                </div>
+                <div class="col-lg-3 d-flex align-items-end">
+                    <button class="btn-generate w-100" type="button" onclick="askAssistant()">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        Suggest Setup
+                    </button>
+                </div>
+            </div>
+
+            <div class="chips-wrap mt-3">
+                <button type="button" class="btn-back" onclick="fillAssistantQuery('Show class wise average marks')">Class wise average marks</button>
+                <button type="button" class="btn-back" onclick="fillAssistantQuery('Show marks distribution')">Marks distribution</button>
+                <button type="button" class="btn-back" onclick="fillAssistantQuery('Find outliers in marks')">Find outliers</button>
+                <button type="button" class="btn-back" onclick="fillAssistantQuery('Show percentage contribution by school')">Contribution by school</button>
+            </div>
+
+            <div id="assistantResponse" class="mt-3" style="display:none;"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fa-solid fa-sliders"></i>
+            Chart Configuration
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-lg-3 col-md-6">
+                    <label for="chart">Chart Type</label>
+                    <select id="chart" class="form-select">
+                        <option value="bar">Bar Chart</option>
+                        <option value="line">Line Chart</option>
+                        <option value="pie">Pie Chart</option>
+                        <option value="histogram">Histogram</option>
+                        <option value="box">Box Plot</option>
+                        <option value="violin">Violin Plot</option>
+                        <option value="scatter">Scatter Plot</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="x">X-Axis</label>
+                    <select id="x" class="form-select"></select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="y">Y-Axis</label>
+                    <select id="y" class="form-select"></select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="agg">Aggregation</label>
+                    <select id="agg" class="form-select">
+                        <option value="sum">Sum</option>
+                        <option value="avg">Average</option>
+                        <option value="count">Count</option>
+                        <option value="min">Minimum</option>
+                        <option value="max">Maximum</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="filterColumn">Filter Column</label>
+                    <select id="filterColumn" class="form-select" onchange="loadFilterValues()">
+                        <option value="">No Filter</option>
+                        {% for col in repeatable_columns %}
+                            <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="filterValue">Filter Value</label>
+                    <select id="filterValue" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="sortOrder">Sort Order</label>
+                    <select id="sortOrder" class="form-select">
+                        <option value="desc">Descending</option>
+                        <option value="asc">Ascending</option>
+                        <option value="none">Original</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="topN">Top N</label>
+                    <select id="topN" class="form-select">
+                        <option value="0">Show All</option>
+                        <option value="5">Top 5</option>
+                        <option value="7">Top 7</option>
+                        <option value="10">Top 10</option>
+                        <option value="12">Top 12</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-6 col-md-6">
+                    <label for="customTitle">Custom Title</label>
+                    <input type="text" id="customTitle" class="form-control" placeholder="Optional custom title">
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label for="showLabels">Data Labels</label>
+                    <select id="showLabels" class="form-select">
+                        <option value="yes">Show</option>
+                        <option value="no">Hide</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3 col-md-6 d-flex align-items-end">
+                    <button type="button" id="generateChartBtn" class="btn-generate w-100" onclick="generateChart()">
+                        <i class="fa-solid fa-bolt"></i>
+                        Generate Chart
+                    </button>
+                </div>
+            </div>
+
+            <div class="section-note">
+                These add-on controls do not replace your original chart logic. They only guide and refine the output.
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fa-solid fa-chart-pie"></i>
+            Chart Output
+        </div>
+        <div class="card-body">
+            <div class="chart-placeholder" id="chartPlaceholder">
+                <i class="fa-solid fa-chart-column"></i>
+                <p>Choose your chart settings and generate a visualization.</p>
+            </div>
+
+            <div id="plotWrap">
+                <div id="chartActions">
+                    <button class="chart-action-btn" onclick="zoomInChart()">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i> Zoom In
+                    </button>
+                    <button class="chart-action-btn" onclick="zoomOutChart()">
+                        <i class="fa-solid fa-magnifying-glass-minus"></i> Zoom Out
+                    </button>
+                    <button class="chart-action-btn" onclick="resetChartView()">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+                    <button class="chart-action-btn" onclick="togglePanMode()">
+                        <i class="fa-solid fa-hand"></i> Pan
+                    </button>
+                    <button class="chart-action-btn" onclick="printChart()">
+                        <i class="fa-solid fa-print"></i> Print
+                    </button>
+                </div>
+
+                <div id="plotChart"></div>
+            </div>
+
+            <div id="warningBox"></div>
+
+            <div id="descriptionBox">
+                <strong style="display:block; margin-bottom:7px; color:var(--accent-2);">
+                    <i class="fa-solid fa-circle-info"></i> Chart Description
+                </strong>
+                <div id="descriptionText"></div>
+            </div>
+
+            <div id="insightBox">
+                <strong style="display:block; margin-bottom:7px; color:var(--accent);">
+                    <i class="fa-solid fa-lightbulb"></i> Insights
+                </strong>
+                <ul id="insightList"></ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const numericCols = {{ numeric_columns | tojson }};
+const allCols = {{ columns | tojson }};
+const categoricalCols = {{ categorical_columns | tojson }};
+const repeatableCols = {{ repeatable_columns | tojson }};
+let panModeEnabled = false;
+
+const chartSelect = document.getElementById("chart");
+chartSelect.addEventListener("change", updateColumns);
+
+window.addEventListener("load", () => {
+    applySavedTheme();
+    updateColumns();
+});
+
+function applySavedTheme() {
+    const savedTheme = localStorage.getItem("dataviz_theme") || "dark";
+    const isLight = savedTheme === "light";
+
+    document.body.classList.toggle("light-mode", isLight);
+
+    const icon = document.querySelector("#themeToggle i");
+    const text = document.getElementById("themeText");
+
+    if (isLight) {
+        icon.className = "fa-solid fa-sun";
+        text.textContent = "Light";
+    } else {
+        icon.className = "fa-solid fa-moon";
+        text.textContent = "Dark";
+    }
+}
+
+function toggleTheme() {
+    const willBeLight = !document.body.classList.contains("light-mode");
+    localStorage.setItem("dataviz_theme", willBeLight ? "light" : "dark");
+    applySavedTheme();
+
+    const chartDiv = document.getElementById("plotChart");
+    if (chartDiv && chartDiv.data && chartDiv.layout) {
+        const updatedLayout = getPlotlyLayout(document.getElementById("customTitle").value || document.getElementById("chart").value);
+        Plotly.relayout("plotChart", updatedLayout);
+    }
+}
+
+function updateColumns() {
+    const chart = document.getElementById("chart").value;
+    const x = document.getElementById("x");
+    const y = document.getElementById("y");
+
+    x.innerHTML = "";
+    y.innerHTML = "";
+
+    if (chart === "histogram") {
+        numericCols.forEach(c => {
+            x.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        y.innerHTML = `<option value="">Not Required</option>`;
+        y.disabled = true;
+    }
+    else if (chart === "scatter") {
+        numericCols.forEach(c => {
+            x.innerHTML += `<option value="${c}">${c}</option>`;
+            y.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        y.disabled = false;
+    }
+    else if (chart === "box" || chart === "violin") {
+        repeatableCols.forEach(c => {
+            x.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        numericCols.forEach(c => {
+            y.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        y.disabled = false;
+    }
+    else if (chart === "pie") {
+        allCols.forEach(c => {
+            x.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        numericCols.forEach(c => {
+            y.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        y.disabled = false;
+    }
+    else {
+        allCols.forEach(c => {
+            x.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        numericCols.forEach(c => {
+            y.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        y.disabled = false;
+    }
+}
+
+function loadFilterValues() {
+    const col = document.getElementById("filterColumn").value;
+    const filename = document.getElementById("filename").value;
+    const filterValue = document.getElementById("filterValue");
+
+    filterValue.innerHTML = `<option value="">All</option>`;
+
+    if (!col) return;
+
+    fetch("/get_filter_values", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: filename, column: col })
+    })
+    .then(res => res.json())
+    .then(values => {
+        values.forEach(v => {
+            const safeValue = String(v);
+            filterValue.innerHTML += `<option value="${escapeHtml(safeValue)}">${escapeHtml(safeValue)}</option>`;
+        });
+    })
+    .catch(err => console.error("Error loading filter values:", err));
+}
+
+function escapeHtml(text) {
+    return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function fillAssistantQuery(text) {
+    document.getElementById("assistantQuery").value = text;
+}
+
+function applySuggestedConfig(chart, x, y, agg) {
+    document.getElementById("chart").value = chart;
+    updateColumns();
+
+    setTimeout(() => {
+        const xEl = document.getElementById("x");
+        const yEl = document.getElementById("y");
+        const aggEl = document.getElementById("agg");
+
+        if (x && [...xEl.options].some(o => o.value === x)) xEl.value = x;
+        if (y && !yEl.disabled && [...yEl.options].some(o => o.value === y)) yEl.value = y;
+        if (agg && [...aggEl.options].some(o => o.value === agg)) aggEl.value = agg;
+    }, 80);
+}
+
+function askAssistant() {
+    const filename = document.getElementById("filename").value;
+    const query = document.getElementById("assistantQuery").value.trim();
+    const box = document.getElementById("assistantResponse");
+
+    if (!query) {
+        box.style.display = "block";
+        box.innerHTML = `<div id="warningBox" style="display:block;"><i class="fa-solid fa-triangle-exclamation"></i> Please enter a question for the assistant.</div>`;
+        return;
+    }
+
+    box.style.display = "block";
+    box.innerHTML = `<div class="loading-text"><i class="fa-solid fa-spinner fa-spin"></i><br><br>Understanding your request and preparing the best chart setup.</div>`;
+
+    fetch("/chart_assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename, query })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            box.innerHTML = `<div id="warningBox" style="display:block;"><i class="fa-solid fa-triangle-exclamation"></i> ${data.error}</div>`;
+            return;
+        }
+
+        box.innerHTML = `
+            <div class="assistant-response-card">
+                <strong>Suggested Chart: ${String(data.chart).toUpperCase()}</strong>
+                <div style="display:block; margin-top:8px; line-height:1.7; color: var(--text-sec); font-size: 13px;">
+                    X-axis: <b>${escapeHtml(data.x || "Not required")}</b><br>
+                    Y-axis: <b>${escapeHtml(data.y || "Not required")}</b><br>
+                    Aggregation: <b>${escapeHtml(data.agg || "sum")}</b><br><br>
+                    ${escapeHtml(data.message || "Suggestion ready.")}
+                </div>
+                <button type="button" class="mini-action-btn mt-2" onclick="applySuggestedConfig('${String(data.chart || '').replace(/'/g, "\\'")}', '${String(data.x || '').replace(/'/g, "\\'")}', '${String(data.y || '').replace(/'/g, "\\'")}', '${String(data.agg || '').replace(/'/g, "\\'")}')">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    Apply This Configuration
+                </button>
+            </div>
+        `;
+    })
+    .catch(err => {
+        box.innerHTML = `<div id="warningBox" style="display:block;"><i class="fa-solid fa-triangle-exclamation"></i> Assistant error: ${escapeHtml(err)}</div>`;
+    });
+}
+
+function resetOutputArea() {
+    document.getElementById("warningBox").style.display = "none";
+    document.getElementById("warningBox").innerHTML = "";
+
+    document.getElementById("descriptionBox").style.display = "none";
+    document.getElementById("descriptionText").innerHTML = "";
+
+    document.getElementById("insightBox").style.display = "none";
+    document.getElementById("insightList").innerHTML = "";
+
+    document.getElementById("plotWrap").style.display = "none";
+    document.getElementById("chartActions").style.display = "none";
+}
+
+function showWarning(text) {
+    const box = document.getElementById("warningBox");
+    if (!text) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+    }
+    box.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${text}`;
+    box.style.display = "block";
+}
+
+function showDescription(text) {
+    const box = document.getElementById("descriptionBox");
+    const content = document.getElementById("descriptionText");
+
+    if (!text) {
+        box.style.display = "none";
+        content.innerHTML = "";
+        return;
+    }
+
+    content.innerHTML = text;
+    box.style.display = "block";
+}
+
+function showInsights(insights) {
+    const box = document.getElementById("insightBox");
+    const list = document.getElementById("insightList");
+
+    list.innerHTML = "";
+
+    if (!insights || !insights.length) {
+        box.style.display = "none";
+        return;
+    }
+
+    insights.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.appendChild(li);
+    });
+    box.style.display = "block";
+}
+
+function getChartPalette() {
+    return [
+        "#4f8ef7", "#7c3aed", "#10b981", "#f97316", "#ec4899",
+        "#06b6d4", "#84cc16", "#f43f5e", "#a855f7", "#14b8a6",
+        "#f59e0b", "#3b82f6"
+    ];
+}
+
+function getSequentialColors(n) {
+    const base = getChartPalette();
+    const colors = [];
+    for (let i = 0; i < n; i++) colors.push(base[i % base.length]);
+    return colors;
+}
+
+function isLightMode() {
+    return document.body.classList.contains("light-mode");
+}
+
+function getPlotBg() {
+    return isLightMode() ? "#f8effa" : "#0f172a";
+}
+
+function getGridColor() {
+    return isLightMode() ? "rgba(71,85,105,0.18)" : "rgba(148,163,184,0.15)";
+}
+
+function getFontColor() {
+    return isLightMode() ? "#1e293b" : "#e8ecf4";
+}
+
+function getAxisCommon() {
+    return {
+        gridcolor: getGridColor(),
+        zerolinecolor: getGridColor(),
+        tickfont: { color: getFontColor(), size: 12 },
+        titlefont: { color: getFontColor(), size: 13 },
+        automargin: true
+    };
+}
+
+function getPlotlyLayout(titleText) {
+    return {
+        title: {
+            text: titleText || "Chart Output",
+            x: 0.5,
+            xanchor: "center",
+            font: { size: 22, color: getFontColor(), family: "DM Sans, sans-serif" }
+        },
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: getPlotBg(),
+        font: {
+            family: 'DM Sans, sans-serif',
+            color: getFontColor()
+        },
+        margin: { l: 60, r: 30, t: 72, b: 70 },
+        xaxis: getAxisCommon(),
+        yaxis: getAxisCommon(),
+        dragmode: panModeEnabled ? 'pan' : 'zoom',
+        hoverlabel: {
+            bgcolor: isLightMode() ? '#ffffff' : '#111827',
+            bordercolor: isLightMode() ? '#cbd5e1' : '#334155',
+            font: { color: isLightMode() ? '#0f172a' : '#f8fafc', size: 13 }
+        },
+        legend: {
+            orientation: 'h',
+            y: 1.08,
+            x: 1,
+            xanchor: 'right',
+            bgcolor: 'rgba(0,0,0,0)'
+        },
+        bargap: 0.22,
+        bargroupgap: 0.12
+    };
+}
+
+function getPlotlyConfig() {
+    return {
+        responsive: true,
+        displaylogo: false,
+        scrollZoom: false,
+        doubleClick: 'reset',
+        modeBarButtonsToAdd: ['zoom2d', 'pan2d', 'resetScale2d', 'toImage'],
+        modeBarButtonsToRemove: ['lasso2d', 'select2d']
+    };
+}
+
+function animateBarSequentially(layout, labels, values, showLabels) {
+    const colors = getSequentialColors(values.length);
+    const traces = labels.map((label, i) => ({
+        type: 'bar',
+        x: [label],
+        y: [values[i]],
+        marker: {
+            color: colors[i],
+            line: {
+                color: isLightMode() ? '#ffffff' : '#0f172a',
+                width: 1.3
+            }
+        },
+        text: showLabels ? [values[i]] : [],
+        textposition: showLabels ? 'outside' : 'none',
+        hovertemplate: `<b>${label}</b><br><b>Value</b>: ${values[i]}<extra></extra>`,
+        showlegend: false
+    }));
+
+    Plotly.newPlot('plotChart', [], layout, getPlotlyConfig()).then(() => {
+        let i = 0;
+        function addNext() {
+            if (i >= traces.length) return;
+            Plotly.addTraces('plotChart', traces[i]).then(() => {
+                i++;
+                setTimeout(addNext, 180);
+            });
+        }
+        addNext();
+    });
+}
+
+function buildGroupedBoxTraces(data) {
+    if (data.grouped && Array.isArray(data.grouped)) {
+        const colors = getSequentialColors(data.grouped.length);
+        return data.grouped.map((g, i) => ({
+            type: 'box',
+            name: g.name,
+            y: g.values,
+            boxpoints: 'outliers',
+            marker: { color: colors[i], size: 6, opacity: 0.7 },
+            line: { color: colors[i], width: 2 },
+            fillcolor: isLightMode() ? 'rgba(124,58,237,0.18)' : 'rgba(124,58,237,0.28)',
+            boxmean: true,
+            hovertemplate: '<b>%{x}</b><br><b>Value</b>: %{y}<extra></extra>'
+        }));
+    }
+    return [{
+        type: 'box',
+        name: data.label || 'Box Plot',
+        y: data.values || [],
+        boxpoints: 'outliers',
+        marker: { color: '#7c3aed', size: 6, opacity: 0.7 },
+        line: { color: '#4f8ef7', width: 2 },
+        fillcolor: isLightMode() ? 'rgba(124,58,237,0.18)' : 'rgba(124,58,237,0.28)',
+        boxmean: true,
+        hovertemplate: '<b>Value</b>: %{y}<extra></extra>'
+    }];
+}
+
+function buildGroupedViolinTraces(data) {
+    if (data.grouped && Array.isArray(data.grouped)) {
+        const colors = getSequentialColors(data.grouped.length);
+        return data.grouped.map((g, i) => ({
+            type: 'violin',
+            name: g.name,
+            y: g.values,
+            box: { visible: true },
+            meanline: { visible: true },
+            fillcolor: colors[i],
+            opacity: 0.28,
+            line: { color: colors[i], width: 2.2 },
+            hovertemplate: '<b>%{x}</b><br><b>Value</b>: %{y}<extra></extra>'
+        }));
+    }
+    return [{
+        type: 'violin',
+        name: data.label || 'Violin Plot',
+        y: data.values || [],
+        box: { visible: true },
+        meanline: { visible: true },
+        fillcolor: isLightMode() ? 'rgba(16,185,129,0.28)' : 'rgba(16,185,129,0.32)',
+        line: { color: '#10b981', width: 2.2 },
+        opacity: 0.9,
+        hovertemplate: '<b>Value</b>: %{y}<extra></extra>'
+    }];
+}
+
+function renderPlot(chartType, data) {
+    const placeholder = document.getElementById('chartPlaceholder');
+    const wrap = document.getElementById('plotWrap');
+    const actions = document.getElementById('chartActions');
+    const showLabels = (data.show_labels || 'yes') !== 'no';
+
+    placeholder.style.display = 'none';
+    wrap.style.display = 'block';
+    actions.style.display = 'flex';
+
+    const layout = getPlotlyLayout(data.title || data.label || chartType);
+
+    if (chartType === 'bar') {
+        layout.xaxis.title = 'Category';
+        layout.yaxis.title = data.label || 'Value';
+        return animateBarSequentially(layout, data.labels || [], data.values || [], showLabels);
+    }
+
+    let traces = [];
+
+    if (chartType === 'histogram') {
+        const values = data.values || data.labels || [];
+        traces = [{
+            type: 'histogram',
+            x: values,
+            nbinsx: Math.min(20, Math.max(8, Math.floor(Math.sqrt(values.length || 10)))),
+            marker: {
+                color: getSequentialColors(Math.max(values.length, 12)),
+                line: {
+                    color: isLightMode() ? '#ffffff' : '#0f172a',
+                    width: 1.2
+                }
+            },
+            opacity: 0.92,
+            hovertemplate: '<b>Range</b>: %{x}<br><b>Count</b>: %{y}<extra></extra>'
+        }];
+        layout.xaxis.title = data.label || 'Value';
+        layout.yaxis.title = 'Frequency';
+    }
+    else if (chartType === 'line') {
+        traces = [{
+            type: 'scatter',
+            mode: 'lines+markers',
+            x: data.labels || [],
+            y: data.values || [],
+            line: {
+                color: '#4f8ef7',
+                width: 4,
+                shape: 'spline',
+                smoothing: 1.05
+            },
+            marker: {
+                size: 9,
+                color: '#7c3aed',
+                line: { color: '#ffffff', width: 1.2 }
+            },
+            fill: 'tozeroy',
+            fillcolor: isLightMode() ? 'rgba(79,142,247,0.10)' : 'rgba(79,142,247,0.18)',
+            hovertemplate: '<b>%{x}</b><br><b>Value</b>: %{y}<extra></extra>'
+        }];
+        layout.xaxis.title = 'X';
+        layout.yaxis.title = data.label || 'Value';
+    }
+    else if (chartType === 'pie') {
+        delete layout.xaxis;
+        delete layout.yaxis;
+        traces = [{
+            type: 'pie',
+            labels: data.labels || [],
+            values: data.values || [],
+            hole: 0.45,
+            marker: {
+                colors: getSequentialColors((data.values || []).length),
+                line: {
+                    color: isLightMode() ? '#ffffff' : '#0f172a',
+                    width: 2
+                }
+            },
+            textinfo: showLabels ? 'label+percent' : 'none',
+            textposition: 'outside',
+            hovertemplate: '<b>%{label}</b><br><b>Value</b>: %{value}<br><b>Share</b>: %{percent}<extra></extra>'
+        }];
+    }
+    else if (chartType === 'scatter') {
+        const xValues = data.x_values || data.labels || [];
+        const yValues = data.y_values || data.values || [];
+        traces = [{
+            type: 'scatter',
+            mode: 'markers',
+            x: xValues,
+            y: yValues,
+            text: showLabels ? (data.labels || []) : [],
+            marker: {
+                size: 11,
+                color: getSequentialColors(Math.max(yValues.length, 12)),
+                opacity: 0.85,
+                line: {
+                    color: isLightMode() ? '#ffffff' : '#0f172a',
+                    width: 1.2
+                }
+            },
+            hovertemplate: '<b>X</b>: %{x}<br><b>Y</b>: %{y}<extra></extra>'
+        }];
+        layout.xaxis.title = 'X';
+        layout.yaxis.title = 'Y';
+    }
+    else if (chartType === 'box') {
+        traces = buildGroupedBoxTraces(data);
+        layout.xaxis.title = 'Category';
+        layout.yaxis.title = data.label || 'Value';
+    }
+    else if (chartType === 'violin') {
+        traces = buildGroupedViolinTraces(data);
+        layout.xaxis.title = 'Category';
+        layout.yaxis.title = data.label || 'Value';
+    }
+    else {
+        traces = [{
+            type: 'bar',
+            x: data.labels || [],
+            y: data.values || [],
+            marker: {
+                color: getSequentialColors((data.values || []).length),
+                line: { color: isLightMode() ? '#ffffff' : '#0f172a', width: 1.2 }
+            }
+        }];
+    }
+
+    try {
+        Plotly.purge('plotChart');
+    } catch (e) {
+        console.log('Plotly purge skipped:', e);
+    }
+
+    Plotly.newPlot('plotChart', traces, layout, getPlotlyConfig())
+        .then(() => {
+            wrap.style.display = 'block';
+            actions.style.display = 'flex';
+            const plotEl = document.getElementById('plotChart');
+            plotEl.style.opacity = '0';
+            plotEl.style.transform = 'translateY(10px)';
+            plotEl.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+            requestAnimationFrame(() => {
+                plotEl.style.opacity = '1';
+                plotEl.style.transform = 'translateY(0)';
+            });
+        })
+        .catch(err => {
+            console.error('Plotly render failed:', err);
+            placeholder.style.display = 'flex';
+            placeholder.innerHTML = `
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <p>Plotly failed to draw this chart. Check browser console.</p>
+            `;
+            wrap.style.display = 'none';
+            actions.style.display = 'none';
+        });
+}
+
+function generateChart() {
+    const filename = document.getElementById('filename').value;
+    const chartType = document.getElementById('chart').value;
+    const x = document.getElementById('x').value;
+    const y = document.getElementById('y').value;
+    const agg = document.getElementById('agg').value;
+    const filterColumn = document.getElementById('filterColumn').value;
+    const filterValue = document.getElementById('filterValue').value;
+    const sortOrder = document.getElementById('sortOrder').value;
+    const topN = document.getElementById('topN').value;
+    const customTitle = document.getElementById('customTitle').value;
+    const showLabels = document.getElementById('showLabels').value;
+    const generateBtn = document.getElementById('generateChartBtn');
+    const oldBtnHtml = generateBtn.innerHTML;
+
+    resetOutputArea();
+    document.getElementById('plotWrap').style.display = 'none';
+    document.getElementById('plotChart').innerHTML = '';
+    document.getElementById('chartActions').style.display = 'none';
+    document.getElementById('chartPlaceholder').style.display = 'flex';
+    document.getElementById('chartPlaceholder').innerHTML = `
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <p>Generating chart...</p>
+    `;
+
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Generating...`;
+
+    fetch('/generate_chart_dynamic', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            filename: filename,
+            chart: chartType,
+            x: x,
+            y: y,
+            agg: agg,
+            filter_column: filterColumn,
+            filter_value: filterValue,
+            sort_order: sortOrder,
+            top_n: topN,
+            custom_title: customTitle,
+            show_labels: showLabels
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = oldBtnHtml;
+
+        if (data.error) {
+            document.getElementById('plotWrap').style.display = 'none';
+            document.getElementById('chartPlaceholder').style.display = 'flex';
+            showWarning(data.error);
+            return;
+        }
+
+        renderPlot(chartType, data);
+        showWarning(data.warning || '');
+        showDescription(data.description || '');
+        showInsights(data.insight || []);
+    })
+    .catch(err => {
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = oldBtnHtml;
+        document.getElementById('plotWrap').style.display = 'none';
+        document.getElementById('chartPlaceholder').style.display = 'flex';
+        showWarning('Unable to generate chart: ' + err);
+    });
+}
+
+function getScaledRange(range, factor) {
+    if (!Array.isArray(range) || range.length !== 2 || range[0] == null || range[1] == null) return range;
+    const min = Number(range[0]);
+    const max = Number(range[1]);
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return range;
+    const center = (min + max) / 2;
+    const half = ((max - min) / 2) / factor;
+    return [center - half, center + half];
+}
+
+function zoomInChart() {
+    const gd = document.getElementById('plotChart');
+    if (!gd || !gd.layout) return;
+    Plotly.relayout(gd, {
+        'xaxis.range': getScaledRange(gd.layout.xaxis?.range, 1.25),
+        'yaxis.range': getScaledRange(gd.layout.yaxis?.range, 1.25)
+    });
+}
+
+function zoomOutChart() {
+    const gd = document.getElementById('plotChart');
+    if (!gd || !gd.layout) return;
+    Plotly.relayout(gd, {
+        'xaxis.range': getScaledRange(gd.layout.xaxis?.range, 0.8),
+        'yaxis.range': getScaledRange(gd.layout.yaxis?.range, 0.8)
+    });
+}
+
+function resetChartView() {
+    Plotly.relayout('plotChart', { 'xaxis.autorange': true, 'yaxis.autorange': true, dragmode: panModeEnabled ? 'pan' : 'zoom' });
+}
+
+function togglePanMode() {
+    panModeEnabled = !panModeEnabled;
+    Plotly.relayout('plotChart', { dragmode: panModeEnabled ? 'pan' : 'zoom' });
+}
+
+function printChart() {
+    const chartEl = document.getElementById('plotChart');
+    if (!chartEl || !chartEl.innerHTML.trim()) return;
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html>
+        <head>
+            <title>Print Chart</title>
+            <style>
+                body { font-family: Arial, sans-serif; padding: 20px; }
+                #chartPrintWrap { width: 100%; }
+        
+        #plotChart,
+        #plotChart .js-plotly-plot,
+        #plotChart .plot-container,
+        #plotChart .svg-container {
+            width: 100% !important;
+            min-height: 580px !important;
+        }
+
+    </style>
+        </head>
+        <body>
+            <h2>${escapeHtml(document.getElementById('customTitle').value || document.getElementById('chart').value)}</h2>
+            <div id="chartPrintWrap">${chartEl.innerHTML}</div>
+        </body>
+        </html>
+    `);
+    win.document.close();
+    setTimeout(() => win.print(), 500);
+}
+</script>
+
+</body>
+</html>
