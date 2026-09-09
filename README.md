@@ -4,7 +4,7 @@ DataViz is a student-focused data visualization and analysis platform built with
 
 Live demo
 
-> No live deployment URL was detected in the repository. If you have already deployed DataViz, paste the public URL here and I'll add it to the README. Otherwise, see the Deployment section below for hosting options.
+> https://data-viz-sem7.onrender.com/
 
 Highlights
 
