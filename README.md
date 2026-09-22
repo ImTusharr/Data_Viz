@@ -100,5 +100,4 @@ LinkedIn: https://www.linkedin.com/in/tushar-dhamecha/
 Email: tushargdsc136@gmail.com
 
 License
-
-MIT
+tushar dhamecha
